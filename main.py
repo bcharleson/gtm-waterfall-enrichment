@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """
-Main script for FullEnrich CSV Enrichment Demo.
+Main script for FullEnrich CSV Enrichment.
 
-This script demonstrates how to:
-1. Read contact data from a CSV file
-2. Enrich contacts using the FullEnrich API
-3. Save enriched data back to a CSV file
+This script provides a complete workflow for:
+1. Reading contact data from a CSV file
+2. Enriching contacts using the FullEnrich API
+3. Saving enriched data back to a CSV file
 
-This is designed to be educational and beginner-friendly,
-with clear comments explaining each step.
+Designed to be production-ready with comprehensive error handling
+and clear progress feedback.
 """
 
 import sys
@@ -66,7 +66,7 @@ def main():
     
     # Step 1: Load and validate CSV file
     print("=" * 60)
-    print("FullEnrich CSV Enrichment Demo")
+    print("FullEnrich CSV Enrichment")
     print("=" * 60)
     print()
     
@@ -127,12 +127,27 @@ def main():
         # Show a sample contact
         if contacts:
             print()
-            print("   Sample contact format:")
+            print("   Sample contact format (what we're sending to FullEnrich):")
             sample = contacts[0].copy()
             # Remove internal fields for display
             sample.pop('_original_index', None)
             for key, value in sample.items():
-                print(f"     {key}: {value}")
+                if value:  # Only show non-empty fields
+                    print(f"     {key}: {value}")
+            print()
+            print("   ⚠️  Verifying data quality:")
+            if not sample.get('firstname') or not sample.get('lastname'):
+                print("     ❌ Missing name information")
+            else:
+                print(f"     ✓ Name: {sample.get('firstname')} {sample.get('lastname')}")
+            if not sample.get('domain') and not sample.get('company_name'):
+                print("     ❌ Missing company/domain information")
+            else:
+                print(f"     ✓ Domain: {sample.get('domain') or sample.get('company_name')}")
+            if not sample.get('linkedin_url'):
+                print("     ⚠️  No LinkedIn URL (this can improve enrichment rates)")
+            else:
+                print(f"     ✓ LinkedIn URL provided")
     except Exception as e:
         print(f"❌ Error preparing contacts: {e}")
         sys.exit(1)
@@ -161,10 +176,15 @@ def main():
     try:
         # Add original index to each contact's custom field
         # This helps us match results back to original rows
+        # FullEnrich requires custom values to be strings
         for i, contact in enumerate(contacts):
             if '_original_index' in contact:
-                contact['custom'] = {'_original_index': contact['_original_index']}
+                original_idx = contact['_original_index']
+                contact['custom'] = {'_original_index': str(original_idx)}
                 del contact['_original_index']
+            else:
+                # If no index was set, use the position in the list
+                contact['custom'] = {'_original_index': str(i)}
         
         enrichment_id = client.start_bulk_enrichment(
             contacts=contacts,
@@ -236,11 +256,32 @@ def main():
         email_count = len(enriched_df.filter(pl.col('enriched_email').is_not_null()))
         phone_count = len(enriched_df.filter(pl.col('enriched_phone').is_not_null()))
         
+        # Count emails by status quality
+        deliverable_emails = len(enriched_df.filter(
+            pl.col('enriched_email_status') == 'DELIVERABLE'
+        ))
+        high_probability_emails = len(enriched_df.filter(
+            pl.col('enriched_email_status') == 'HIGH_PROBABILITY'
+        ))
+        catch_all_emails = len(enriched_df.filter(
+            pl.col('enriched_email_status') == 'CATCH_ALL'
+        ))
+        
         print()
         print("   Enrichment Statistics:")
         print(f"     - Contacts processed: {len(enriched_df)}")
         print(f"     - Successfully enriched: {enriched_count}")
         print(f"     - Emails found: {email_count}")
+        if email_count > 0:
+            print(f"       • Deliverable (verified): {deliverable_emails}")
+            print(f"       • High probability: {high_probability_emails}")
+            print(f"       • Catch-all (⚠️  may not be deliverable): {catch_all_emails}")
+            if catch_all_emails > 0:
+                print()
+                print("   ⚠️  WARNING: Some emails are CATCH_ALL status.")
+                print("      These are domain catch-all addresses and may not be")
+                print("      deliverable to the specific person. FullEnrich could not")
+                print("      find a verified deliverable email for these contacts.")
         print(f"     - Phone numbers found: {phone_count}")
         
         # Show credit usage
@@ -253,13 +294,14 @@ def main():
         traceback.print_exc()
         sys.exit(1)
     
-    # Step 8: Save enriched CSV
+    # Step 8: Save enriched CSV (append to original file)
     print()
     print("💾 Saving enriched data to CSV...")
     
     try:
-        output_path = save_enriched_csv(enriched_df)
-        print(f"   ✓ Saved to: {output_path}")
+        # Save enriched data back to the original CSV file
+        output_path = save_enriched_csv(enriched_df, str(csv_path))
+        print(f"   ✓ Enriched data appended to: {csv_path}")
     except Exception as e:
         print(f"❌ Error saving CSV: {e}")
         sys.exit(1)
@@ -271,10 +313,9 @@ def main():
     print("=" * 60)
     print()
     print(f"Your enriched data has been saved to:")
-    print(f"  {output_path}")
+    print(f"  {csv_path}")
     print()
-    print("You can now open this file in Excel, Google Sheets, or any")
-    print("CSV viewer to see the enriched contact information.")
+    print("The original CSV file has been updated with enriched contact information.")
 
 
 if __name__ == "__main__":

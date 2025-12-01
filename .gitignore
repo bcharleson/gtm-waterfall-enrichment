@@ -29,8 +29,12 @@ venv/
 ENV/
 env/
 
-# Output directory
-output/
+# Real data directory (contains actual contact information)
+data/
+
+# CSV files with personal/enriched data (keep examples only)
+*.csv
+!examples/*.csv
 
 # IDE
 .vscode/

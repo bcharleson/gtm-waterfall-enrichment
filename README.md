@@ -1,6 +1,6 @@
-# FullEnrich CSV Enrichment Demo
+# FullEnrich CSV Enrichment
 
-A beginner-friendly Python project that demonstrates how to enrich contact data from CSV files using the FullEnrich API. This project is designed for educational purposes and showcases how to work with asynchronous APIs, process CSV data, and integrate third-party services.
+A production-ready Python project for enriching contact data from CSV files using the FullEnrich API. This project provides a complete workflow for processing contact information, making API calls to FullEnrich's asynchronous enrichment service, and merging enriched data back into your dataset.
 
 **Public Repository**: [https://github.com/bcharleson/gtm-waterfall-enrichment](https://github.com/bcharleson/gtm-waterfall-enrichment)
 
@@ -10,7 +10,7 @@ FullEnrich is an API service that helps you find email addresses and phone numbe
 
 ## Project Overview
 
-This project demonstrates:
+This project provides:
 - Reading and processing CSV files with contact information using **Polars** (a fast, modern alternative to pandas)
 - Making API calls to FullEnrich's asynchronous enrichment service
 - Polling for async results (an alternative to webhooks)
@@ -170,7 +170,7 @@ FullEnrich uses an **asynchronous API**, which means:
 3. You check the status periodically (polling) or receive a webhook
 4. When complete, you retrieve the results
 
-This project uses **polling** (checking status every few seconds) because it's simpler for demonstrations and doesn't require setting up a webhook server.
+This project uses **polling** (checking status every few seconds) because it's simpler to implement and doesn't require setting up a webhook server.
 
 ### The Enrichment Process
 
@@ -213,7 +213,7 @@ Check your credit balance in the [FullEnrich Dashboard](https://app.fullenrich.c
 ## Privacy and Security
 
 - **Never commit your `.env` file** - It contains your API key
-- **Use dummy data for demos** - The example CSV uses fake data
+- **Use example data for testing** - The example CSV uses sample data
 - **Handle real contact data responsibly** - Ensure you have permission to enrich contacts
 - **FullEnrich is GDPR/CCPA compliant** - They don't maintain a database of contacts
 
@@ -258,7 +258,8 @@ gtm-waterfall-enrichment/
 ├── csv_processor.py          # CSV processing functions (using Polars)
 ├── config.py                 # Configuration management
 ├── examples/
-│   └── sample_contacts.csv   # Example CSV with dummy data
+│   └── sample_contacts.csv   # Example CSV with sample data
+├── data/                     # Real contact data (gitignored for privacy)
 └── output/                   # Enriched CSV files (gitignored)
 ```
 

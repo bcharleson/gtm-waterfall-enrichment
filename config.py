@@ -45,7 +45,7 @@ DEFAULT_MAX_WAIT_TIME = 300  # maximum seconds to wait for completion (5 minutes
 # These are the fields we can request from FullEnrich
 # Work email costs 1 credit, personal email costs 3 credits, phone costs 10 credits
 DEFAULT_ENRICH_FIELDS = [
-    "contact.emails",  # Work email addresses
+    "contact.emails",  # Work email addresses (only DELIVERABLE/HIGH_PROBABILITY saved)
     "contact.phones",  # Phone numbers
 ]
 

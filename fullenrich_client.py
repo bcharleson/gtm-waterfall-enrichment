@@ -5,7 +5,7 @@ This module provides a client class to interact with the FullEnrich API.
 The FullEnrich API is asynchronous - when you start an enrichment,
 you receive an ID and must poll for results or use a webhook.
 
-For this demo, we use polling to check enrichment status periodically.
+This implementation uses polling to check enrichment status periodically.
 """
 
 import time

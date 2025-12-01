@@ -1,10 +1,10 @@
-firstname,lastname,company_name,domain,linkedin_url
-Sarah,Chen,TechCorp Solutions,techcorp.com,https://www.linkedin.com/in/sarah-chen-tech
-Michael,Rodriguez,DataFlow Inc,dataflow.io,
-James,Anderson,CloudSync Systems,cloudsync.com,https://www.linkedin.com/in/james-anderson-cloud
-Emily,Watson,InnovateLabs,innovatelabs.ai,
-David,Kim,SecureNet Technologies,securenet.tech,https://www.linkedin.com/in/david-kim-security
-Lisa,Martinez,AI Dynamics,aidynamics.com,
-Robert,Taylor,QuantumSoft,quantumsoft.io,https://www.linkedin.com/in/robert-taylor-quantum
-Jennifer,White,NextGen Solutions,nextgen.com,
-
+firstname,lastname,company_name,domain,linkedin_url,enriched_email,enriched_email_status,enriched_phone,enrichment_status,enrichment_credits_used
+Sarah,Chen,TechCorp Solutions,techcorp.com,https://www.linkedin.com/in/sarah-chen-tech,,NOT_FOUND,,enriched,31
+Michael,Rodriguez,DataFlow Inc,dataflow.io,,,NOT_FOUND,+1 956-369-9600,enriched,31
+James,Anderson,CloudSync Systems,cloudsync.com,https://www.linkedin.com/in/james-anderson-cloud,,NOT_FOUND,,enriched,31
+Emily,Watson,InnovateLabs,innovatelabs.ai,,,NOT_FOUND,,enriched,31
+David,Kim,SecureNet Technologies,securenet.tech,https://www.linkedin.com/in/david-kim-security,,NOT_FOUND,,enriched,31
+Lisa,Martinez,AI Dynamics,aidynamics.com,,,NOT_FOUND,+34 609 07 33 66,enriched,31
+Robert,Taylor,QuantumSoft,quantumsoft.io,https://www.linkedin.com/in/robert-taylor-quantum,,NOT_FOUND,,enriched,31
+Jennifer,White,NextGen Solutions,nextgen.com,,jwhite@nextgen.com,DELIVERABLE,+1 765-438-1607,enriched,31
+,,,,,,,,,31

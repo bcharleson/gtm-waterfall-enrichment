@@ -242,6 +242,7 @@ def merge_enriched_data(
     
     # Initialize lists for new columns
     enriched_emails = [None] * len(result_df)
+    enriched_email_statuses = [None] * len(result_df)
     enriched_phones = [None] * len(result_df)
     enrichment_statuses = [None] * len(result_df)
     credits_used = None
@@ -255,6 +256,13 @@ def merge_enriched_data(
         custom = enriched_item.get('custom', {})
         original_index = custom.get('_original_index')
         
+        # Convert to integer if it's a string (API returns custom values as strings)
+        if original_index is not None:
+            try:
+                original_index = int(original_index)
+            except (ValueError, TypeError):
+                original_index = None
+        
         # If we don't have the index, skip this item
         # The index should have been set when preparing contacts
         if original_index is None or original_index >= len(result_df):
@@ -263,14 +271,59 @@ def merge_enriched_data(
         # Get enriched contact information
         contact = enriched_item.get('contact', {})
         
-        # Extract email (prefer most_probable_email, fallback to first in emails array)
-        most_probable_email = contact.get('most_probable_email')
+        # Extract email - prioritize DELIVERABLE emails over CATCH_ALL
+        # Check all available emails and pick the best one
         emails = contact.get('emails', [])
+        personal_emails = contact.get('personal_emails', [])
+        most_probable_email = contact.get('most_probable_email')
+        most_probable_email_status = contact.get('most_probable_email_status')
+        most_probable_personal_email = contact.get('most_probable_personal_email')
+        most_probable_personal_email_status = contact.get('most_probable_personal_email_status')
         
-        if most_probable_email:
-            enriched_emails[original_index] = most_probable_email
-        elif emails and len(emails) > 0:
-            enriched_emails[original_index] = emails[0].get('email')
+        # Strategy: Find the best email by status priority
+        # ONLY accept DELIVERABLE or HIGH_PROBABILITY emails - NO CATCH_ALL
+        # Priority: DELIVERABLE > HIGH_PROBABILITY (CATCH_ALL is rejected)
+        best_email = None
+        best_status = None
+        
+        # Check personal emails first (often more reliable)
+        if most_probable_personal_email:
+            if most_probable_personal_email_status == 'DELIVERABLE' or most_probable_personal_email_status == 'HIGH_PROBABILITY':
+                best_email = most_probable_personal_email
+                best_status = most_probable_personal_email_status
+        
+        if not best_email and personal_emails:
+            for pe in personal_emails:
+                pe_status = pe.get('status')
+                if pe_status == 'DELIVERABLE' or pe_status == 'HIGH_PROBABILITY':
+                    best_email = pe.get('email')
+                    best_status = pe_status
+                    break
+        
+        # Check work emails if no deliverable personal email found
+        if not best_email:
+            # Look for DELIVERABLE or HIGH_PROBABILITY in emails array
+            for email_obj in emails:
+                email_status = email_obj.get('status')
+                if email_status == 'DELIVERABLE' or email_status == 'HIGH_PROBABILITY':
+                    best_email = email_obj.get('email')
+                    best_status = email_status
+                    break
+            
+            # If no DELIVERABLE/HIGH_PROBABILITY in array, check most_probable_email
+            if not best_email and most_probable_email:
+                if most_probable_email_status == 'DELIVERABLE' or most_probable_email_status == 'HIGH_PROBABILITY':
+                    best_email = most_probable_email
+                    best_status = most_probable_email_status
+        
+        # ONLY save if we have a valid email (DELIVERABLE or HIGH_PROBABILITY)
+        # CATCH_ALL emails are completely rejected
+        if best_email:
+            enriched_emails[original_index] = best_email
+            enriched_email_statuses[original_index] = best_status
+        else:
+            # No valid email found - leave empty
+            enriched_email_statuses[original_index] = 'NOT_FOUND'
         
         # Extract phone (prefer most_probable_phone, fallback to first in phones array)
         most_probable_phone = contact.get('most_probable_phone')
@@ -291,6 +344,7 @@ def merge_enriched_data(
     # Add new columns to the DataFrame using Polars' with_columns
     result_df = result_df.with_columns([
         pl.Series("enriched_email", enriched_emails),
+        pl.Series("enriched_email_status", enriched_email_statuses),
         pl.Series("enriched_phone", enriched_phones),
         pl.Series("enrichment_status", enrichment_statuses),
         pl.Series("enrichment_credits_used", [credits_used] * len(result_df)),
@@ -299,31 +353,26 @@ def merge_enriched_data(
     return result_df
 
 
-def save_enriched_csv(df: pl.DataFrame, output_dir: str = "output") -> str:
+def save_enriched_csv(df: pl.DataFrame, output_path: str) -> str:
     """
     Save enriched DataFrame to CSV file.
     
-    Creates a timestamped filename to avoid overwriting previous results.
+    Overwrites the original CSV file with enriched data.
     Polars provides fast CSV writing capabilities.
     
     Args:
         df: Polars DataFrame with enriched data
-        output_dir: Directory to save the CSV file
+        output_path: Path to save the CSV file (will overwrite existing file)
     
     Returns:
         Path to the saved CSV file
     """
     import os
     
-    # Create output directory if it doesn't exist
-    os.makedirs(output_dir, exist_ok=True)
+    # Create parent directory if it doesn't exist
+    os.makedirs(os.path.dirname(output_path) if os.path.dirname(output_path) else '.', exist_ok=True)
     
-    # Generate filename with timestamp
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    filename = f"enriched_contacts_{timestamp}.csv"
-    filepath = os.path.join(output_dir, filename)
+    # Save to CSV using Polars' fast CSV writer (overwrites existing file)
+    df.write_csv(output_path)
     
-    # Save to CSV using Polars' fast CSV writer
-    df.write_csv(filepath)
-    
-    return filepath
+    return output_path
